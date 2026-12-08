@@ -32,10 +32,5 @@ pub type SvdResult<T> = Result<SvdOutput<T>, anyhow::Error>;
 /// signature and output-shape invariants remain identical regardless of the implementation.
 pub(crate) trait SvdBackend<T> {
     /// Computes `A = U * diag(S) * Vt` using the requested output mode.
-    fn compute_svd(
-        &self,
-        a: &ArrayBase<impl Data<Elem = T>, Ix2>,
-        mode: SvdMode,
-    ) -> SvdResult<T>;
+    fn compute_svd(&self, a: &ArrayBase<impl Data<Elem = T>, Ix2>, mode: SvdMode) -> SvdResult<T>;
 }
-

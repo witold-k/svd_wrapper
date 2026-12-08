@@ -4,7 +4,7 @@
 #[cfg(feature = "julia")]
 use ndarray::Array2;
 #[cfg(feature = "julia")]
-use ndarray_rand::{rand_distr::Uniform, RandomExt};
+use ndarray_rand::{RandomExt, rand_distr::Uniform};
 #[cfg(feature = "julia")]
 use std::time::Instant;
 #[cfg(feature = "julia")]
@@ -20,10 +20,17 @@ fn run_f32() {
     let backend = Svd::<f32>::new(Backend::Julia).expect("backend initialization failed");
 
     let start = Instant::now();
-    let output = backend.compute(&a, SvdMode::Full).expect("julia f32 SVD failed");
+    let output = backend
+        .compute(&a, SvdMode::Full)
+        .expect("julia f32 SVD failed");
     let elapsed = start.elapsed();
 
-    println!("julia f32: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}", output.u.dim(), output.s.len(), output.vt.dim());
+    println!(
+        "julia f32: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}",
+        output.u.dim(),
+        output.s.len(),
+        output.vt.dim()
+    );
 }
 
 #[cfg(feature = "julia")]
@@ -32,10 +39,17 @@ fn run_f64() {
     let backend = Svd::<f64>::new(Backend::Julia).expect("backend initialization failed");
 
     let start = Instant::now();
-    let output = backend.compute(&a, SvdMode::Full).expect("julia f64 SVD failed");
+    let output = backend
+        .compute(&a, SvdMode::Full)
+        .expect("julia f64 SVD failed");
     let elapsed = start.elapsed();
 
-    println!("julia f64: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}", output.u.dim(), output.s.len(), output.vt.dim());
+    println!(
+        "julia f64: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}",
+        output.u.dim(),
+        output.s.len(),
+        output.vt.dim()
+    );
 }
 
 #[cfg(feature = "julia")]

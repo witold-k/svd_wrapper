@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
-use crate::cuda_common::{check_cuda, checked_bytes, CurrentContextGuard, DeviceBuffer};
+use crate::cuda_common::{CurrentContextGuard, DeviceBuffer, check_cuda, checked_bytes};
 use crate::svd::{SvdBackend, SvdMode, SvdOutput, SvdResult};
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use cudarc::cusolver::sys::*;
 use cudarc::driver::sys::*;
 use ndarray::{Array1, Array2, ArrayBase, Data, Ix2};
@@ -113,7 +113,10 @@ impl SvdBackend<f64> for CudaF64Svd {
             .ok_or_else(|| anyhow!("Vt element count overflow"))?;
 
         let d_a = DeviceBuffer::new(checked_bytes::<f64>(elements_a, "A")?, "A")?;
-        let d_s = DeviceBuffer::new(checked_bytes::<f64>(k, "singular values")?, "singular values")?;
+        let d_s = DeviceBuffer::new(
+            checked_bytes::<f64>(k, "singular values")?,
+            "singular values",
+        )?;
         let d_u = DeviceBuffer::new(checked_bytes::<f64>(elements_u, "U")?, "U")?;
         let d_vt = DeviceBuffer::new(checked_bytes::<f64>(elements_vt, "Vt")?, "Vt")?;
         d_a.copy_from(&a_col, "A")?;
@@ -131,11 +134,11 @@ impl SvdBackend<f64> for CudaF64Svd {
 
         let d_work = DeviceBuffer::new(
             checked_bytes::<f64>(lwork as usize, "cuSOLVER workspace")?,
-            "cuSOLVER workspace"
+            "cuSOLVER workspace",
         )?;
         let d_info = DeviceBuffer::new(
             checked_bytes::<i32>(1, "cuSOLVER devInfo")?,
-            "cuSOLVER devInfo"
+            "cuSOLVER devInfo",
         )?;
 
         let status = unsafe {
@@ -167,10 +170,7 @@ impl SvdBackend<f64> for CudaF64Svd {
         match info[0] {
             0 => {}
             value if value < 0 => {
-                return Err(anyhow!(
-                    "cusolverDnDgesvd rejected argument {}",
-                    -value
-                ));
+                return Err(anyhow!("cusolverDnDgesvd rejected argument {}", -value));
             }
             value => {
                 return Err(anyhow!(
@@ -199,6 +199,10 @@ impl SvdBackend<f64> for CudaF64Svd {
             (solver_u, solver_vt)
         };
 
-        Ok(SvdOutput { u, s: Array1::from_vec(singular_values), vt })
+        Ok(SvdOutput {
+            u,
+            s: Array1::from_vec(singular_values),
+            vt,
+        })
     }
 }

@@ -4,7 +4,7 @@
 #[cfg(feature = "cpu")]
 use ndarray::Array2;
 #[cfg(feature = "cpu")]
-use ndarray_rand::{rand_distr::Uniform, RandomExt};
+use ndarray_rand::{RandomExt, rand_distr::Uniform};
 #[cfg(feature = "cpu")]
 use std::time::Instant;
 #[cfg(feature = "cpu")]
@@ -20,10 +20,17 @@ fn run_f32() {
     let backend = Svd::<f32>::new(Backend::Cpu).expect("backend initialization failed");
 
     let start = Instant::now();
-    let output = backend.compute(&a, SvdMode::Full).expect("cpu f32 SVD failed");
+    let output = backend
+        .compute(&a, SvdMode::Full)
+        .expect("cpu f32 SVD failed");
     let elapsed = start.elapsed();
 
-    println!("cpu f32: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}", output.u.dim(), output.s.len(), output.vt.dim());
+    println!(
+        "cpu f32: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}",
+        output.u.dim(),
+        output.s.len(),
+        output.vt.dim()
+    );
 }
 
 #[cfg(feature = "cpu")]
@@ -32,10 +39,17 @@ fn run_f64() {
     let backend = Svd::<f64>::new(Backend::Cpu).expect("backend initialization failed");
 
     let start = Instant::now();
-    let output = backend.compute(&a, SvdMode::Full).expect("cpu f64 SVD failed");
+    let output = backend
+        .compute(&a, SvdMode::Full)
+        .expect("cpu f64 SVD failed");
     let elapsed = start.elapsed();
 
-    println!("cpu f64: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}", output.u.dim(), output.s.len(), output.vt.dim());
+    println!(
+        "cpu f64: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}",
+        output.u.dim(),
+        output.s.len(),
+        output.vt.dim()
+    );
 }
 
 #[cfg(feature = "cpu")]

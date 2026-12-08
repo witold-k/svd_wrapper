@@ -3,9 +3,9 @@
 
 use crate::julia_common;
 use crate::svd::{SvdBackend, SvdMode, SvdOutput, SvdResult};
-use anyhow::{anyhow, Result};
-use jlrs::data::managed::array::dimensions::Dims;
+use anyhow::{Result, anyhow};
 use jlrs::data::managed::array::TypedArray;
+use jlrs::data::managed::array::dimensions::Dims;
 use jlrs::memory::target::frame::GcFrame;
 use jlrs::prelude::*;
 use ndarray::{Array1, Array2, ArrayBase, Data, Ix2};
@@ -21,7 +21,12 @@ fn run_julia_svd(
     let dims = &[shape[0], shape[1]];
     let julia_matrix = TypedArray::<f64>::from_vec(&mut frame, matrix_data, dims)
         .map_err(|e| anyhow!("jlrs error creating Julia matrix: {e:?}"))?
-        .map_err(|e| anyhow!("Julia error creating matrix: {}", e.display_string_or("unknown")))?;
+        .map_err(|e| {
+            anyhow!(
+                "Julia error creating matrix: {}",
+                e.display_string_or("unknown")
+            )
+        })?;
 
     let func = Module::main(&frame)
         .global(&mut frame, "svd_cpu_f64")
@@ -29,23 +34,38 @@ fn run_julia_svd(
         .as_value();
 
     let full = Value::new(&mut frame, matches!(mode, SvdMode::Full));
-    let result = unsafe { func.call(&mut frame, [julia_matrix.as_value(), full]) }.map_err(|e| {
-        anyhow!(
-            "Julia exception calling svd_cpu_f64: {}",
-            e.display_string_or("<unknown Julia error>")
-        )
-    })?;
+    let result =
+        unsafe { func.call(&mut frame, [julia_matrix.as_value(), full]) }.map_err(|e| {
+            anyhow!(
+                "Julia exception calling svd_cpu_f64: {}",
+                e.display_string_or("<unknown Julia error>")
+            )
+        })?;
 
-    let u_jl = result.get_nth_field(&mut frame, 0)?.cast::<TypedArray<f64>>()?;
-    let s_jl = result.get_nth_field(&mut frame, 1)?.cast::<TypedArray<f64>>()?;
-    let vt_jl = result.get_nth_field(&mut frame, 2)?.cast::<TypedArray<f64>>()?;
+    let u_jl = result
+        .get_nth_field(&mut frame, 0)?
+        .cast::<TypedArray<f64>>()?;
+    let s_jl = result
+        .get_nth_field(&mut frame, 1)?
+        .cast::<TypedArray<f64>>()?;
+    let vt_jl = result
+        .get_nth_field(&mut frame, 2)?
+        .cast::<TypedArray<f64>>()?;
 
     let u_dims = u_jl.dimensions().to_dimensions();
     let vt_dims = vt_jl.dimensions().to_dimensions();
-    let u_rows = u_dims.n_elements(0).ok_or_else(|| anyhow!("Julia U result is not two-dimensional"))?;
-    let u_cols = u_dims.n_elements(1).ok_or_else(|| anyhow!("Julia U result is not two-dimensional"))?;
-    let vt_rows = vt_dims.n_elements(0).ok_or_else(|| anyhow!("Julia Vt result is not two-dimensional"))?;
-    let vt_cols = vt_dims.n_elements(1).ok_or_else(|| anyhow!("Julia Vt result is not two-dimensional"))?;
+    let u_rows = u_dims
+        .n_elements(0)
+        .ok_or_else(|| anyhow!("Julia U result is not two-dimensional"))?;
+    let u_cols = u_dims
+        .n_elements(1)
+        .ok_or_else(|| anyhow!("Julia U result is not two-dimensional"))?;
+    let vt_rows = vt_dims
+        .n_elements(0)
+        .ok_or_else(|| anyhow!("Julia Vt result is not two-dimensional"))?;
+    let vt_cols = vt_dims
+        .n_elements(1)
+        .ok_or_else(|| anyhow!("Julia Vt result is not two-dimensional"))?;
 
     unsafe {
         let u_slice = u_jl.inline_data().as_slice().to_vec();
@@ -61,7 +81,11 @@ fn run_julia_svd(
 }
 
 impl SvdBackend<f64> for JuliaF64Svd {
-    fn compute_svd(&self, a: &ArrayBase<impl Data<Elem = f64>, Ix2>, mode: SvdMode) -> SvdResult<f64> {
+    fn compute_svd(
+        &self,
+        a: &ArrayBase<impl Data<Elem = f64>, Ix2>,
+        mode: SvdMode,
+    ) -> SvdResult<f64> {
         let shape = [a.nrows(), a.ncols()];
         if shape[0] == 0 || shape[1] == 0 {
             return Err(anyhow!("SVD requires a non-empty matrix"));

@@ -3,7 +3,7 @@
 
 #![cfg(feature = "cpu")]
 
-use ndarray::{array, s, Array2, ArrayBase, Data, Ix2};
+use ndarray::{Array2, ArrayBase, Data, Ix2, array, s};
 use svdwrapper::{Backend, Svd, SvdMode};
 
 const EPSILON: f64 = 1.0e-10;
@@ -19,13 +19,18 @@ fn assert_matrix_close(actual: &Array2<f64>, expected: &Array2<f64>) {
     assert_eq!(actual.dim(), expected.dim());
     for ((row, col), value) in actual.indexed_iter() {
         let diff = (*value - expected[(row, col)]).abs();
-        assert!(diff <= EPSILON, "matrix mismatch at ({row}, {col}): diff={diff}");
+        assert!(
+            diff <= EPSILON,
+            "matrix mismatch at ({row}, {col}): diff={diff}"
+        );
     }
 }
 
 fn assert_valid_svd(a: &ArrayBase<impl Data<Elem = f64>, Ix2>) {
     let backend = Svd::<f64>::new(Backend::Cpu).expect("backend initialization failed");
-    let output = backend.compute(a, SvdMode::Full).expect("CPU f64 SVD failed");
+    let output = backend
+        .compute(a, SvdMode::Full)
+        .expect("CPU f64 SVD failed");
 
     assert_eq!(output.u.dim(), (a.nrows(), a.nrows()));
     assert_eq!(output.s.len(), a.nrows().min(a.ncols()));
@@ -40,17 +45,32 @@ fn assert_valid_svd(a: &ArrayBase<impl Data<Elem = f64>, Ix2>) {
     assert_matrix_close(&vv_t, &Array2::<f64>::eye(output.vt.nrows()));
 
     assert!(output.s.iter().all(|value| *value >= 0.0));
-    assert!(output.s.windows(2).into_iter().all(|pair| pair[0] + EPSILON >= pair[1]));
+    assert!(
+        output
+            .s
+            .windows(2)
+            .into_iter()
+            .all(|pair| pair[0] + EPSILON >= pair[1])
+    );
 }
 
 #[test]
 fn tall_matrix() {
-    assert_valid_svd(&array![[1.,2.,3.],[4.,5.,6.],[7.,8.,10.],[10.,11.,13.]]);
+    assert_valid_svd(&array![
+        [1., 2., 3.],
+        [4., 5., 6.],
+        [7., 8., 10.],
+        [10., 11., 13.]
+    ]);
 }
 
 #[test]
 fn wide_matrix() {
-    assert_valid_svd(&array![[1.,2.,3.,4.],[5.,7.,8.,9.],[10.,11.,13.,14.]]);
+    assert_valid_svd(&array![
+        [1., 2., 3., 4.],
+        [5., 7., 8., 9.],
+        [10., 11., 13., 14.]
+    ]);
 }
 
 #[test]
@@ -60,7 +80,12 @@ fn square_identity_matrix() {
 
 #[test]
 fn rank_deficient_matrix() {
-    assert_valid_svd(&array![[1.,2.,3.],[2.,4.,6.],[3.,6.,9.],[4.,8.,12.]]);
+    assert_valid_svd(&array![
+        [1., 2., 3.],
+        [2., 4., 6.],
+        [3., 6., 9.],
+        [4., 8., 12.]
+    ]);
 }
 
 #[test]
@@ -70,16 +95,16 @@ fn zero_matrix() {
 
 #[test]
 fn ill_conditioned_matrix() {
-    assert_valid_svd(&array![[1.,0.,0.],[0.,1.0e-12,0.],[0.,0.,1.0e-12]]);
+    assert_valid_svd(&array![[1., 0., 0.], [0., 1.0e-12, 0.], [0., 0., 1.0e-12]]);
 }
 
 #[test]
 fn non_contiguous_view() {
     let source = array![
-        [1.,99.,2.,99.,3.],
-        [4.,99.,5.,99.,6.],
-        [7.,99.,8.,99.,10.],
-        [11.,99.,12.,99.,13.]
+        [1., 99., 2., 99., 3.],
+        [4., 99., 5., 99., 6.],
+        [7., 99., 8., 99., 10.],
+        [11., 99., 12., 99., 13.]
     ];
     let view = source.slice(s![.., ..;2]);
     assert!(!view.is_standard_layout());
@@ -96,7 +121,7 @@ fn empty_matrix_is_rejected() {
 #[test]
 #[ignore = "performance stress test"]
 fn benchmark_cpu_large_matrix() {
-    use ndarray_rand::{rand_distr::Uniform, RandomExt};
+    use ndarray_rand::{RandomExt, rand_distr::Uniform};
     use std::time::Instant;
 
     const SIZE: usize = 10_000;
@@ -105,10 +130,17 @@ fn benchmark_cpu_large_matrix() {
     let backend = Svd::<f64>::new(Backend::Cpu).expect("backend initialization failed");
 
     let start = Instant::now();
-    let output = backend.compute(&a, SvdMode::Full).expect("CPU f64 stress-test SVD failed");
+    let output = backend
+        .compute(&a, SvdMode::Full)
+        .expect("CPU f64 stress-test SVD failed");
     let elapsed = start.elapsed();
 
-    println!("CPU f64 {SIZE}x{SIZE}: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}", output.u.dim(), output.s.len(), output.vt.dim());
+    println!(
+        "CPU f64 {SIZE}x{SIZE}: U={:?}, S={}, Vt={:?}, elapsed={elapsed:?}",
+        output.u.dim(),
+        output.s.len(),
+        output.vt.dim()
+    );
 }
 
 #[test]

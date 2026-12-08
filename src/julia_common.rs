@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use jlrs::memory::target::frame::GcFrame;
 use jlrs::prelude::*;
 use jlrs::runtime::handle::async_handle::AsyncHandle;

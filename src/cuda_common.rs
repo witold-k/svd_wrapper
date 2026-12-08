@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use cudarc::driver::sys::*;
 use std::mem::{size_of, size_of_val};
 
@@ -55,7 +55,10 @@ impl DeviceBuffer {
 
         let mut ptr = 0;
         unsafe {
-            check_cuda(cuMemAlloc_v2(&mut ptr, bytes), &format!("allocating {what}"))?;
+            check_cuda(
+                cuMemAlloc_v2(&mut ptr, bytes),
+                &format!("allocating {what}"),
+            )?;
         }
         Ok(Self { ptr, bytes })
     }

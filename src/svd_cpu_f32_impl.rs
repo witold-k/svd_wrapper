@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Witold Kaminski
 
+use crate::svd::{SvdBackend, SvdMode, SvdOutput, SvdResult};
 use anyhow::anyhow;
 use ndarray::{ArrayBase, Data, Ix2};
 use ndarray_linalg::{JobSvd, SVDDC};
-use crate::svd::{SvdBackend, SvdMode, SvdOutput, SvdResult};
 
 pub struct CpuF32Svd;
 
@@ -27,6 +27,10 @@ impl SvdBackend<f32> for CpuF32Svd {
         let u = u.ok_or_else(|| anyhow!("LAPACK did not return U"))?;
         let vt = vt.ok_or_else(|| anyhow!("LAPACK did not return V^T"))?;
 
-        Ok(SvdOutput { u, s: singular_values, vt })
+        Ok(SvdOutput {
+            u,
+            s: singular_values,
+            vt,
+        })
     }
 }

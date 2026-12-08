@@ -3,7 +3,7 @@
 
 #![cfg(feature = "julia")]
 
-use ndarray::{s, Array2, ArrayBase, Data, Ix2};
+use ndarray::{Array2, ArrayBase, Data, Ix2, s};
 use svdwrapper::{Backend, Svd, SvdMode};
 
 const EPSILON: f64 = 1.0e-10;
@@ -17,7 +17,9 @@ fn reconstruct(u: &Array2<f64>, s: &ndarray::Array1<f64>, vt: &Array2<f64>) -> A
 
 fn assert_valid_svd(a: &ArrayBase<impl Data<Elem = f64>, Ix2>) {
     let backend = Svd::<f64>::new(Backend::Julia).expect("Julia backend initialization failed");
-    let output = backend.compute(a, SvdMode::Full).expect("Julia f64 SVD failed");
+    let output = backend
+        .compute(a, SvdMode::Full)
+        .expect("Julia f64 SVD failed");
 
     let k = a.nrows().min(a.ncols());
     assert_eq!(output.u.dim(), (a.nrows(), a.nrows()));
@@ -28,7 +30,10 @@ fn assert_valid_svd(a: &ArrayBase<impl Data<Elem = f64>, Ix2>) {
     for row in 0..a.nrows() {
         for col in 0..a.ncols() {
             let diff = (a[(row, col)] - reconstructed[(row, col)]).abs();
-            assert!(diff <= EPSILON, "reconstruction mismatch at ({row}, {col}): diff={diff}");
+            assert!(
+                diff <= EPSILON,
+                "reconstruction mismatch at ({row}, {col}): diff={diff}"
+            );
         }
     }
 
@@ -48,18 +53,32 @@ fn assert_valid_svd(a: &ArrayBase<impl Data<Elem = f64>, Ix2>) {
     }
 
     assert!(output.s.iter().all(|value| *value >= 0.0));
-    assert!(output.s.windows(2).into_iter().all(|pair| pair[0] >= pair[1]));
+    assert!(
+        output
+            .s
+            .windows(2)
+            .into_iter()
+            .all(|pair| pair[0] >= pair[1])
+    );
 }
 
 #[test]
 fn tall_matrix() {
-    let a = Array2::from_shape_vec((4, 3), vec![3.,6.,9.,12.,15.,18.,21.,24.,27.,30.,33.,36.]).unwrap();
+    let a = Array2::from_shape_vec(
+        (4, 3),
+        vec![3., 6., 9., 12., 15., 18., 21., 24., 27., 30., 33., 36.],
+    )
+    .unwrap();
     assert_valid_svd(&a);
 }
 
 #[test]
 fn wide_matrix() {
-    let a = Array2::from_shape_vec((3, 4), vec![1.,2.,3.,4.,5.,6.,7.,8.,9.,10.,11.,12.]).unwrap();
+    let a = Array2::from_shape_vec(
+        (3, 4),
+        vec![1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., 12.],
+    )
+    .unwrap();
     assert_valid_svd(&a);
 }
 
@@ -70,7 +89,7 @@ fn square_identity_matrix() {
 
 #[test]
 fn rank_deficient_matrix() {
-    let a = Array2::from_shape_vec((3, 3), vec![1.,2.,3.,2.,4.,6.,3.,6.,9.]).unwrap();
+    let a = Array2::from_shape_vec((3, 3), vec![1., 2., 3., 2., 4., 6., 3., 6., 9.]).unwrap();
     assert_valid_svd(&a);
 }
 
@@ -113,12 +132,16 @@ fn benchmark_repeated_svd() {
     });
 
     let first_start = Instant::now();
-    backend.compute(&a, SvdMode::Full).expect("Julia f64 warm-up SVD failed");
+    backend
+        .compute(&a, SvdMode::Full)
+        .expect("Julia f64 warm-up SVD failed");
     let first_elapsed = first_start.elapsed();
 
     let repeated_start = Instant::now();
     for _ in 0..REPEATS {
-        backend.compute(&a, SvdMode::Full).expect("Julia f64 repeated SVD failed");
+        backend
+            .compute(&a, SvdMode::Full)
+            .expect("Julia f64 repeated SVD failed");
     }
     let repeated_elapsed = repeated_start.elapsed();
 

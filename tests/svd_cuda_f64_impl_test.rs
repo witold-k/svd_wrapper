@@ -3,7 +3,7 @@
 
 #![cfg(feature = "cuda")]
 
-use ndarray::{array, s, Array2};
+use ndarray::{Array2, array, s};
 use svdwrapper::{Backend, Svd, SvdMode};
 
 const EPSILON: f64 = 1.0e-10;
@@ -47,10 +47,13 @@ fn assert_valid_svd(a: &Array2<f64>) {
 
     assert!(output.s.iter().all(|value| *value >= -EPSILON));
     assert!(
-        output.s.windows(2)
+        output
+            .s
+            .windows(2)
             .into_iter()
             .all(|window| window[0] + EPSILON >= window[1]),
-        "singular values are not sorted descending: {:?}", output.s
+        "singular values are not sorted descending: {:?}",
+        output.s
     );
 }
 
@@ -114,7 +117,9 @@ fn non_contiguous_view() {
     assert!(!view.is_standard_layout());
 
     let backend = Svd::<f64>::new(Backend::Cuda).expect("CUDA backend initialization failed");
-    let output = backend.compute(&view, SvdMode::Full).expect("CUDA SVD failed");
+    let output = backend
+        .compute(&view, SvdMode::Full)
+        .expect("CUDA SVD failed");
     let reconstructed = reconstruct(&output.u, &output.s, &output.vt);
     assert_matrix_close(&reconstructed, &view.to_owned(), EPSILON);
 }
@@ -123,7 +128,9 @@ fn non_contiguous_view() {
 fn empty_matrix_is_rejected() {
     let backend = Svd::<f64>::new(Backend::Cuda).expect("CUDA backend initialization failed");
     let empty = Array2::<f64>::zeros((0, 3));
-    let error = backend.compute(&empty, SvdMode::Full).expect_err("empty input must fail");
+    let error = backend
+        .compute(&empty, SvdMode::Full)
+        .expect_err("empty input must fail");
     assert!(error.to_string().contains("non-empty"));
 }
 

@@ -79,15 +79,19 @@ impl Svd<f32> {
     pub fn new(backend: Backend) -> anyhow::Result<Self> {
         match backend {
             #[cfg(feature = "cpu")]
-            Backend::Cpu => Ok(Self { implementation: SvdImpl::CpuF32(CpuF32Svd) }),
+            Backend::Cpu => Ok(Self {
+                implementation: SvdImpl::CpuF32(CpuF32Svd),
+            }),
             #[cfg(feature = "cuda")]
-            Backend::Cuda => Ok(Self { implementation: SvdImpl::CudaF32(CudaF32Svd::new()?) }),
+            Backend::Cuda => Ok(Self {
+                implementation: SvdImpl::CudaF32(CudaF32Svd::new()?),
+            }),
             #[cfg(feature = "julia")]
-            Backend::Julia => Ok(Self { implementation: SvdImpl::JuliaF32(JuliaF32Svd) }),
+            Backend::Julia => Ok(Self {
+                implementation: SvdImpl::JuliaF32(JuliaF32Svd),
+            }),
             #[allow(unreachable_patterns)]
-            _ => anyhow::bail!(
-                "the requested backend is not compiled in this build configuration"
-            ),
+            _ => anyhow::bail!("the requested backend is not compiled in this build configuration"),
         }
     }
 
@@ -114,15 +118,19 @@ impl Svd<f64> {
     pub fn new(backend: Backend) -> anyhow::Result<Self> {
         match backend {
             #[cfg(feature = "cpu")]
-            Backend::Cpu => Ok(Self { implementation: SvdImpl::CpuF64(CpuF64Svd) }),
+            Backend::Cpu => Ok(Self {
+                implementation: SvdImpl::CpuF64(CpuF64Svd),
+            }),
             #[cfg(feature = "cuda")]
-            Backend::Cuda => Ok(Self { implementation: SvdImpl::CudaF64(CudaF64Svd::new()?) }),
+            Backend::Cuda => Ok(Self {
+                implementation: SvdImpl::CudaF64(CudaF64Svd::new()?),
+            }),
             #[cfg(feature = "julia")]
-            Backend::Julia => Ok(Self { implementation: SvdImpl::JuliaF64(JuliaF64Svd) }),
+            Backend::Julia => Ok(Self {
+                implementation: SvdImpl::JuliaF64(JuliaF64Svd),
+            }),
             #[allow(unreachable_patterns)]
-            _ => anyhow::bail!(
-                "the requested backend is not compiled in this build configuration"
-            ),
+            _ => anyhow::bail!("the requested backend is not compiled in this build configuration"),
         }
     }
 

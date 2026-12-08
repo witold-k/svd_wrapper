@@ -1,7 +1,7 @@
 #[cfg(feature = "julia")]
-use std::path::{Path, PathBuf};
-#[cfg(feature = "julia")]
 use std::env;
+#[cfg(feature = "julia")]
+use std::path::{Path, PathBuf};
 
 #[cfg(any(feature = "cpu", feature = "julia"))]
 fn cpu() {
@@ -12,8 +12,8 @@ fn cpu() {
 fn cuda() {
     use std::env;
     let cuda_home = env::var("CUDA_HOME")
-    .or_else(|_| env::var("CUDA_PATH"))
-    .unwrap_or_else(|_| "/usr/local/cuda".to_string());
+        .or_else(|_| env::var("CUDA_PATH"))
+        .unwrap_or_else(|_| "/usr/local/cuda".to_string());
     println!("cargo:rerun-if-env-changed=CUDA_HOME");
     println!("cargo:rerun-if-env-changed=CUDA_PATH");
     println!("cargo:rustc-link-lib=cusolver");
@@ -40,12 +40,17 @@ fn julia() {
 
     for base in candidates {
         let path = PathBuf::from(&base);
-        if path.exists() && let Some(julia_dir) = find_julia_dir(&path) {
+        if path.exists()
+            && let Some(julia_dir) = find_julia_dir(&path)
+        {
             println!("cargo:rustc-env=JLRS_JULIA_DIR={}", julia_dir.display());
             if find_libjulia(&julia_dir).is_some() {
                 println!("cargo:rustc-env=JLRS_JULIA_DIR={}", julia_dir.display());
                 println!("cargo:rustc-link-search=native={}/lib", julia_dir.display());
-                println!("cargo:rustc-link-arg=-Wl,-rpath,{}/lib", julia_dir.display());
+                println!(
+                    "cargo:rustc-link-arg=-Wl,-rpath,{}/lib",
+                    julia_dir.display()
+                );
             }
             return;
         }
@@ -57,7 +62,10 @@ fn julia() {
 #[cfg(feature = "julia")]
 fn find_julia_dir(base: &PathBuf) -> Option<PathBuf> {
     // Recursively search for include/julia/julia_version.h
-    for entry in walkdir::WalkDir::new(base).into_iter().filter_map(|e| e.ok()) {
+    for entry in walkdir::WalkDir::new(base)
+        .into_iter()
+        .filter_map(|e| e.ok())
+    {
         let path = entry.path();
         if path.ends_with("include/julia/julia_version.h") {
             // Go up 3 levels: include/julia/julia_version.h → include/julia → include → <JULIA_DIR>
@@ -70,11 +78,7 @@ fn find_julia_dir(base: &PathBuf) -> Option<PathBuf> {
 #[cfg(feature = "julia")]
 fn find_libjulia(dir: &Path) -> Option<PathBuf> {
     let lib = dir.join("lib").join("libjulia.so");
-    if lib.exists() {
-        Some(lib)
-    } else {
-        None
-    }
+    if lib.exists() { Some(lib) } else { None }
 }
 
 fn main() {
@@ -87,4 +91,3 @@ fn main() {
     #[cfg(feature = "julia")]
     julia();
 }
-
